@@ -59,3 +59,18 @@ Cache key 已再次更新為：
 ## Privacy
 
 🔒 全面採用本地化資料處理，所有文件皆不會上傳至雲端或外部伺服器。
+
+## Architecture
+
+- `index.html` — app shell only; no third-party scripts are loaded eagerly.
+- `app.js` — app shell: tool registry, navigation, file intake, dispatch.
+- `js/tools/*.js` — one module per tool (pages, merge, split, watermark,
+  protect, unlock, img2pdf, pdf2img, docx, xlsx, text, info, plus a shared
+  `office.js` HTML-to-PDF helper). Each receives shared state/helpers via a
+  `ctx` object, so tools can be read and tested in isolation.
+- `js/utils.js` — pure helpers (escaping, HTML sanitising, page-range parsing).
+- `js/loader.js` — lazy loader for CDN libraries. Each library is pinned to
+  an exact version, verified with Subresource Integrity, and fetched only
+  when a tool that needs it is opened.
+- `scripts/check.mjs` — dependency-free static checks, also run in CI
+  (`.github/workflows/ci.yml`): `node scripts/check.mjs`.

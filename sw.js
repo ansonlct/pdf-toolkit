@@ -4,6 +4,21 @@ const LOCAL=[
   './index.html',
   './styles.css',
   './app.js',
+  './js/utils.js',
+  './js/loader.js',
+  './js/tools/pages.js',
+  './js/tools/merge.js',
+  './js/tools/split.js',
+  './js/tools/watermark.js',
+  './js/tools/protect.js',
+  './js/tools/unlock.js',
+  './js/tools/img2pdf.js',
+  './js/tools/pdf2img.js',
+  './js/tools/docx.js',
+  './js/tools/xlsx.js',
+  './js/tools/text.js',
+  './js/tools/office.js',
+  './js/tools/info.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -14,7 +29,7 @@ const LOCAL=[
 self.addEventListener('install',event=>{
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache=>cache.addAll(LOCAL))
+      .then(cache=>Promise.allSettled(LOCAL.map(url=>cache.add(url))))
       .then(()=>self.skipWaiting())
   );
 });
@@ -65,6 +80,7 @@ self.addEventListener('fetch',event=>{
     (sameOrigin && (
       url.pathname.endsWith('/index.html') ||
       url.pathname.endsWith('/app.js') ||
+      url.pathname.includes('/js/') ||
       url.pathname.endsWith('/styles.css') ||
       url.pathname.endsWith('/manifest.webmanifest')
     ))
