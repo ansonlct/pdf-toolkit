@@ -34,6 +34,26 @@ const TOOLS=[
 {id:'txt',icon:'Tt',name:'TXT → PDF',cat:'CONVERT',accept:'.txt,text/plain',multiple:false,c:'#64748b'},
 {id:'info',icon:'i',name:'PDF 資料',cat:'UTILITY',accept:'.pdf,application/pdf',multiple:false,c:'#059669'}
 ];
+
+// SF Symbols-style stroke glyphs drawn inline (no icon font / emoji).
+const ICON_PATHS={
+pages:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+merge:'<path d="M6 4v5a4 4 0 0 0 4 4h8"/><path d="m14.5 9.5 3.5 3.5-3.5 3.5"/><path d="M6 20v-3"/>',
+split:'<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/>',
+watermark:'<path d="M5 6V4.5h14V6M12 4.5V20M9 20h6"/>',
+protect:'<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/>',
+unlock:'<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.9-.9"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/>',
+img2pdf:'<rect x="3.5" y="5" width="17" height="14" rx="2.2"/><circle cx="9" cy="10" r="1.7"/><path d="m5 17.5 4.5-4 3 2.6 3-3.1 3.5 3.5"/>',
+pdf2img:'<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><circle cx="10.4" cy="12.4" r="1.4"/><path d="m8 18 2.8-2.6 2 1.7 2.2-2.3 2 2"/>',
+docx:'<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><text x="12.5" y="17.6" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">W</text>',
+xlsx:'<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><text x="12.5" y="17.6" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">X</text>',
+markdown:'<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><path d="M9.5 17.5v-5l2.5 2.6 2.5-2.6v5"/>',
+html:'<path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4"/>',
+txt:'<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><path d="M9.8 12h5.4M9.8 15h5.4M9.8 18h3.4"/>',
+info:'<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="1.25" fill="currentColor" stroke="none"/>'
+};
+function toolIcon(id){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[id]||''}</svg>`}
+
 const state={tool:null,files:[],pdfjs:null,pdfjsDoc:null,pageItems:[],history:[],result:null,sort:null,deferredPrompt:null,wm:{x:.5,y:.5},splitPoints:new Set(),splitMode:'range',splitPageCount:0,mergeGeneration:0,mergePreview:false,splitRangeText:'',qpdfFactory:null,sourceEl:null,infoReport:null,pdf2imgSelected:new Set(),pdf2imgPageCount:0,pdf2imgMode:'all',previewPage:1,workbook:null,dialogBusy:false};
 const DONATION_LINKS={
   payme:'',
@@ -42,7 +62,7 @@ const DONATION_LINKS={
 const $=s=>document.querySelector(s);const els={
   grid:$('#toolGrid'),search:$('#searchInput'),count:$('#toolCount'),
   compactTitle:$('#compactTitle'),largeTitle:$('#largeTitle'),bottomSearch:$('#bottomSearchShell'),
-  themeToggle:$('#themeToggle'),payme:$('#paymeRow'),paypal:$('#paypalRow'),
+  themeToggle:$('#themeToggle'),searchCancel:$('#searchCancel'),themeColor:$('#themeColor'),payme:$('#paymeRow'),paypal:$('#paypalRow'),
   dialog:$('#toolDialog'),cat:$('#dialogCat'),title:$('#dialogTitle'),close:$('#closeDialog'),
   drop:$('#dropZone'),input:$('#fileInput'),dropTitle:$('#dropTitle'),summary:$('#fileSummary'),
   workspace:$('#workspace'),progressWrap:$('#progressWrap'),progress:$('#progressBar'),
@@ -75,6 +95,7 @@ function applyTheme(mode,persist=true){
   const dark=mode==='dark';
   document.documentElement.dataset.theme=dark?'dark':'light';
   if(els.themeToggle)els.themeToggle.checked=dark;
+  if(els.themeColor)els.themeColor.content=dark?'#000000':'#f2f2f7';
   if(persist)localStorage.setItem('theme',dark?'dark':'light')
 }
 function syncDonationRows(){
@@ -100,7 +121,7 @@ function renderTools(q=''){
       <div class="settings-section-title">${CAT_LABELS[cat]}</div>
       <div class="settings-list">${items.map(t=>`
         <button class="settings-row" data-id="${t.id}" style="--toolc:${t.c}" type="button">
-          <span class="settings-icon" aria-hidden="true">${t.icon}</span>
+          <span class="settings-icon" aria-hidden="true">${toolIcon(t.id)}</span>
           <span class="settings-label">${t.name}</span>
           <span class="settings-chevron" aria-hidden="true">›</span>
         </button>`).join('')}</div>
@@ -131,7 +152,7 @@ async function animateToolOpen(){
   try{await a.finished}catch{}
   a.cancel()
 }
-async function closeToolAnimated(){
+async function closeToolAnimated(fromX=0){
   if(!els.dialog.open)return;
 
   // Restore the home screen FIRST. The tool page then slides away on top of
@@ -155,10 +176,10 @@ async function closeToolAnimated(){
   els.dialog.style.pointerEvents='none';
 
   const a=sheet.animate([
-    {transform:'translate3d(0,0,0)'},
+    {transform:`translate3d(${fromX}px,0,0)`},
     {transform:'translate3d(100%,0,0)'}
   ],{
-    duration:320,
+    duration:Math.max(140,320*(1-fromX/Math.max(1,window.innerWidth))),
     easing:'cubic-bezier(.32,.72,0,1)',
     fill:'both'
   });
@@ -318,5 +339,71 @@ if('serviceWorker' in navigator){
     location.reload();
   });
 }
+
+// iOS search: 取消 button slides in while searching.
+function syncSearchCancel(){
+  document.body.classList.toggle('searching',document.activeElement===els.search||!!els.search.value)
+}
+els.search.addEventListener('focus',syncSearchCancel);
+els.search.addEventListener('blur',()=>setTimeout(syncSearchCancel,120));
+els.searchCancel?.addEventListener('click',()=>{
+  els.search.value='';renderTools('');els.search.blur();syncSearchCancel()
+});
+
+// iOS interactive pop: drag from the left edge to go back, with the
+// home screen parallaxing underneath exactly like UINavigationController.
+(function installEdgeSwipeBack(){
+  let drag=null;
+  const sheet=()=>els.dialog.querySelector('.sheet');
+  els.dialog.addEventListener('pointerdown',e=>{
+    if(!els.dialog.open||state.dialogBusy||e.clientX>28||e.pointerType==='mouse'&&e.buttons!==1)return;
+    drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,t:performance.now(),vx:0,active:false};
+  });
+  els.dialog.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+    if(!drag.active){
+      if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>10){drag=null;return}
+      if(dx<8)return;
+      drag.active=true;
+      setRouteActive(false);
+      els.dialog.setPointerCapture?.(e.pointerId);
+    }
+    const now=performance.now();
+    if(now>drag.t)drag.vx=(e.clientX-drag.x)/(now-drag.t);
+    drag.x=e.clientX;drag.t=now;
+    const w=window.innerWidth,p=Math.min(1,Math.max(0,dx/w));
+    const s=sheet();if(s)s.style.transform=`translate3d(${Math.max(0,dx)}px,0,0)`;
+    document.querySelectorAll('.app-header,.app-main,.app-footer').forEach(el=>{
+      el.style.transition='none';
+      el.style.transform=`translate3d(${-10*(1-p)}%,0,0)`;
+      el.style.opacity=String(.88+.12*p);
+    });
+  });
+  const finish=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const wasActive=drag.active,dx=Math.max(0,e.clientX-drag.x0),vx=drag.vx;
+    drag=null;
+    if(!wasActive)return;
+    const s=sheet();
+    document.querySelectorAll('.app-header,.app-main,.app-footer').forEach(el=>{
+      el.style.transition='';el.style.transform='';el.style.opacity='';
+    });
+    if(dx>window.innerWidth*.35||vx>.55){
+      if(s)s.style.transform='';
+      closeToolAnimated(dx);
+    }else{
+      setRouteActive(true);
+      if(s&&!prefersReducedMotion()){
+        const a=s.animate([{transform:`translate3d(${dx}px,0,0)`},{transform:'translate3d(0,0,0)'}],
+          {duration:300,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'});
+        a.finished.catch(()=>{}).finally(()=>{s.style.transform='';a.cancel()});
+      }else if(s)s.style.transform='';
+    }
+  };
+  els.dialog.addEventListener('pointerup',finish);
+  els.dialog.addEventListener('pointercancel',finish);
+})();
+
 renderTools();
 requestAnimationFrame(syncHomeNavigationTitle);

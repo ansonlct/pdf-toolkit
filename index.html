@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" id="themeColor" content="#f2f2f7">
   <meta name="description" content="PDF Toolkit v1 — mobile-first local PDF workspace.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,7 +18,7 @@
       document.documentElement.dataset.theme=savedTheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
     }catch(e){}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20260810-support-development">
+  <link rel="stylesheet" href="./styles.css?v=20261214-ios">
   <title>PDF Toolkit v1</title>
 </head>
 <body>
@@ -71,9 +71,10 @@
 
 <div class="bottom-search-shell" id="bottomSearchShell">
   <label class="search bottom-search" aria-label="搜尋工具">
-    <span aria-hidden="true">⌕</span>
-    <input id="searchInput" type="search" placeholder="搜尋" autocomplete="off" inputmode="search">
+    <svg class="search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <input id="searchInput" type="search" placeholder="搜尋" autocomplete="off" inputmode="search" enterkeyhint="search">
   </label>
+  <button id="searchCancel" class="search-cancel" type="button">取消</button>
 </div>
 
 <footer class="app-footer">
@@ -84,7 +85,7 @@
 <dialog id="toolDialog">
   <div class="sheet">
     <div class="sheet-head">
-      <button id="closeDialog" class="close tool-back" type="button" aria-label="返回">‹</button>
+      <button id="closeDialog" class="close tool-back" type="button" aria-label="返回"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></button>
       <div class="sheet-title"><span id="dialogCat" class="eyebrow"></span><h2 id="dialogTitle"></h2></div>
       <div class="sheet-head-spacer" aria-hidden="true"></div>
     </div>
@@ -93,7 +94,7 @@
       <div class="sheet-content">
         <div id="dropZone" class="dropzone" tabindex="0" role="button">
           <input id="fileInput" hidden type="file">
-          <div class="drop-icon">＋</div>
+          <div class="drop-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
           <div><b id="dropTitle">選擇檔案</b><small>點按或拖放</small></div>
         </div>
 
@@ -124,6 +125,6 @@
 </dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=20260810-support-development"></script>
+<script type="module" src="./app.js?v=20261214-ios"></script>
 </body>
 </html>
